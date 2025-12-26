@@ -1,0 +1,87 @@
+model:
+  base_learning_rate: 1.0e-6
+  target: taming.models.vqgan.VQModel
+  params:
+    embed_dim: 256
+    n_embed: 1024
+    ddconfig:
+      double_z: False
+      z_channels: 256
+      resolution: 32
+      in_channels: 3
+      out_ch: 3
+      ch: 64
+
+      # f4：两次 downsample（32->16->8），所以 len(ch_mult)=3
+      ch_mult: [1, 2, 4]
+      num_res_blocks: 2
+
+      # CIFAR10 上 attention 放在 8x8 通常更合适
+      attn_resolutions: [8]
+      dropout: 0.0
+
+    lossconfig:
+      target: taming.modules.losses.vqperceptual.VQLPIPSWithDiscriminator
+      params:
+        disc_conditional: False
+        disc_in_channels: 3
+
+        # 判别器延迟启动（单位是 global steps）
+        # CIFAR10 每 epoch steps ≈ 50000 / (batch_size * num_gpus)
+        disc_start: 2000
+
+        disc_weight: 0.8
+        codebook_weight: 1.0
+
+data:
+  target: main.DataModuleFromConfig
+  params:
+    # 注意：这是“每个 GPU/进程”的 batch_size
+    # 例如 2 卡 => global batch = 2 * batch_size
+    batch_size: 128
+    num_workers: 8
+    wrap: False
+
+    train:
+      target: main.CIFAR10Train
+      params:
+        data_root: ./data
+        size: 32
+        download: True
+
+    validation:
+      target: main.CIFAR10Test
+      params:
+        data_root: ./data
+        size: 32
+        download: True
+
+    test:
+      target: main.CIFAR10Test
+      params:
+        data_root: ./data
+        size: 32
+        download: True
+
+lightning:
+  trainer:
+    # 你也可以命令行覆盖：--gpus 0,1
+    gpus: "0,1"
+    max_epochs: 200
+    benchmark: True
+    accumulate_grad_batches: 1
+    check_val_every_n_epoch: 1
+    num_sanity_val_steps: 0
+
+  callbacks:
+    image_logger:
+      params:
+        batch_frequency: 500
+        max_images: 8
+        clamp: True
+
+  logger:
+    target: pytorch_lightning.loggers.TestTubeLogger
+    params:
+      name: testtube
+      save_dir: logs
