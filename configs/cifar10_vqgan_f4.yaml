@@ -15,8 +15,6 @@ model:
       # f4：两次 downsample（32->16->8），所以 len(ch_mult)=3
       ch_mult: [1, 2, 4]
       num_res_blocks: 2
-
-      # CIFAR10 上 attention 放在 8x8 通常更合适
       attn_resolutions: [8]
       dropout: 0.0
 
@@ -25,9 +23,6 @@ model:
       params:
         disc_conditional: False
         disc_in_channels: 3
-
-        # 判别器延迟启动（单位是 global steps）
-        # CIFAR10 每 epoch steps ≈ 50000 / (batch_size * num_gpus)
         disc_start: 2000
 
         disc_weight: 0.8
@@ -36,8 +31,6 @@ model:
 data:
   target: main.DataModuleFromConfig
   params:
-    # 注意：这是“每个 GPU/进程”的 batch_size
-    # 例如 2 卡 => global batch = 2 * batch_size
     batch_size: 128
     num_workers: 8
     wrap: False
@@ -65,7 +58,6 @@ data:
 
 lightning:
   trainer:
-    # 你也可以命令行覆盖：--gpus 0,1
     gpus: "0,1"
     max_epochs: 200
     benchmark: True

@@ -85,9 +85,6 @@ class Upsample(nn.Module):
 
 
 class UNet(nn.Module):
-    """
-    尽量贴合你给的伪代码结构（DDPM style）。
-    """
     def __init__(
         self,
         in_channels: int = 3,
@@ -239,7 +236,7 @@ def _extract(a: torch.Tensor, t: torch.Tensor, x_shape: torch.Size) -> torch.Ten
 @dataclass
 class DiffusionConfig:
     timesteps: int = 1000
-    schedule: Literal["linear", "cosine"] = "linear"
+    schedule: Literal["linear", "cosine"] = "cosine"
     beta_start: float = 1e-4
     beta_end: float = 2e-2
     cosine_s: float = 0.008

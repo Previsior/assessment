@@ -126,8 +126,8 @@ def main():
 
     # training hyperparams
     parser.add_argument("--epochs", type=int, default=60)
-    parser.add_argument("--batch_size", type=int, default=256)
-    parser.add_argument("--lr", type=float, default=1e-3)
+    parser.add_argument("--batch_size", type=int, default=128)
+    parser.add_argument("--lr", type=float, default=3e-4)
     parser.add_argument("--warmup_steps", type=int, default=100)
     parser.add_argument("--num_workers", type=int, default=4)
     parser.add_argument("--seed", type=int, default=42)
@@ -231,6 +231,7 @@ def main():
             optimizer.zero_grad(set_to_none=True)
             loss = diffusion.training_loss(model, x)
             loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             optimizer.step()
             scheduler.step()
 
@@ -266,8 +267,7 @@ def main():
                 w = csv.writer(f)
                 w.writerow([epoch, global_step, test_loss])
 
-        # end of epoch checkpoint (optional but handy)
-        save_checkpoint(out_dir, global_step, model, optimizer, scheduler, cfg=vars(args))
+    save_checkpoint(out_dir, global_step, model, optimizer, scheduler, cfg=vars(args))
 
     # final samples
     save_samples(out_dir, global_step, model, diffusion, device, num_samples=args.num_sample_images, seed=args.seed)

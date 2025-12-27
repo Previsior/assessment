@@ -1,3 +1,5 @@
+import math
+
 import torch
 import torch.nn.functional as F
 import pytorch_lightning as pl
@@ -65,9 +67,30 @@ class VQModel(pl.LightningModule):
         return dec
 
     def decode_code(self, code_b):
-        quant_b = self.quantize.embed_code(code_b)
-        dec = self.decode(quant_b)
-        return dec
+        """
+        code_b: [B,H,W] (e.g. [B,8,8]) or [B,HW]
+        return: [B,3,32,32] in [-1,1]
+        """
+        q = self.quantize
+
+        if code_b.dim() == 3:
+            b, h, w = code_b.shape
+            flat = code_b.reshape(b, -1)
+        else:
+            b = code_b.shape[0]
+            flat = code_b
+            hw = flat.shape[1]
+            h = w = int(math.sqrt(hw))
+
+        # embedding lookup: [B,HW,C]
+        if not hasattr(q, "embedding"):
+            raise AttributeError("quantizer has no .embedding, cannot decode indices safely")
+        emb = q.embedding(flat.long())  # [B,HW,C]
+        c = emb.shape[-1]
+
+        # reshape to [B,C,H,W]
+        quant = emb.view(b, h, w, c).permute(0, 3, 1, 2).contiguous()
+        return self.decode(quant)
 
     def forward(self, input):
         quant, diff, _ = self.encode(input)

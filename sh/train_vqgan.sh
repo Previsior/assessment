@@ -1,0 +1,1 @@
+python main.py --base configs/cifar10_vqgan_f4.yaml -t True --gpus 0,1,2,3 --no-test
