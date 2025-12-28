@@ -20,7 +20,7 @@ def main():
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-    # CIFAR10 val/test: 1万张
+    # CIFAR10 train/val
     tf = transforms.Compose([
         transforms.ToTensor(),
         transforms.Normalize((0.5,0.5,0.5),(0.5,0.5,0.5)),  # -> [-1,1]

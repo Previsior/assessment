@@ -26,9 +26,6 @@ def timestep_embedding(timesteps: torch.Tensor, dim: int, max_period: int = 1000
 
 
 def _pick_group_norm_groups(num_channels: int, max_groups: int = 8) -> int:
-    """
-    伪代码固定 num_groups=8。这里做个小鲁棒：如果不能整除，就找 <=8 的最大因子。
-    """
     for g in range(min(max_groups, num_channels), 0, -1):
         if num_channels % g == 0:
             return g
@@ -206,14 +203,13 @@ class UNet(nn.Module):
         return out
 
 
-# ---------------- Diffusion (DDPM) ----------------
-
+# Diffusion (DDPM)
 def linear_beta_schedule(T: int, beta_start: float = 1e-4, beta_end: float = 2e-2) -> torch.Tensor:
     return torch.linspace(beta_start, beta_end, T, dtype=torch.float32)
 
 
 def cosine_beta_schedule(T: int, s: float = 0.008) -> torch.Tensor:
-    # Nichol & Dhariwal style cosine schedule (optional)
+    # cosine schedule
     steps = T + 1
     x = torch.linspace(0, T, steps, dtype=torch.float64)
     alphas_cumprod = torch.cos(((x / T) + s) / (1 + s) * math.pi * 0.5) ** 2

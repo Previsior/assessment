@@ -1,3 +1,5 @@
+# adapted from https://github.com/CompVis/taming-transformers
+
 import argparse
 import ast
 import datetime
